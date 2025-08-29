@@ -1,0 +1,49 @@
+name: Journopulse 24h
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekdays at 09:00, 11:00, 13:00, 15:00, 17:00 Europe/London (UTC cron)
+    - cron: '0 8,10,12,14,16 * * 1-5'
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run Journopulse
+        env:
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          IMAP_HOST: ${{ secrets.IMAP_HOST }}
+          IMAP_PORT: ${{ secrets.IMAP_PORT }}
+          IMAP_USER: ${{ secrets.IMAP_USER }}
+          IMAP_PASS: ${{ secrets.IMAP_PASS }}
+          IMAP_FOLDER: ${{ secrets.IMAP_FOLDER }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
+          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_PASS: ${{ secrets.EMAIL_SMTP_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          TOPIC_TERMS: ${{ vars.TOPIC_TERMS }}
+          KEYWORD_TERMS: ${{ vars.KEYWORD_TERMS }}
+          TIMEZONE: Europe/London
+          STRICT_LAST_24H: "true"
+          OUTPUT_TO_STDOUT: "true"
+          WRITE_MARKDOWN: "true"
+        run: python -m src.main
+      - name: Upload digest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: journopulse-digest
+          path: output/latest.md
